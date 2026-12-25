@@ -1,1 +1,32 @@
 
+name: Discord Notifications
+
+on:
+  push:
+    branches:
+      - "**"
+
+jobs:
+  discord:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Discord notification
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          USER: ${{ github.actor }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          jq -n \
+            --arg repo "$REPO" \
+            --arg branch "$BRANCH" \
+            --arg user "$USER" \
+            --arg message "$MESSAGE" \
+            '{content: ("🚀 New GitHub Push!\n📁 " + $repo + "\n🌿 " + $branch + "\n👤 " + $user + "\n📝 " + $message)}' > payload.json
+
+          curl --fail-with-body -sS \
+            -H "Content-Type: application/json" \
+            -d @payload.json \
+            "$WEBHOOK"
+
